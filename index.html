@@ -1,0 +1,1183 @@
+<!DOCTYPE html>
+<html lang="hi">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+<meta name="theme-color" content="#1a0500">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="मेरी डायरी">
+<meta name="application-name" content="मेरी डायरी">
+<link rel="manifest" href="manifest.json">
+<title>मेरी डायरी</title>
+<link href="https://fonts.googleapis.com/css2?family=Noto+Sans+Devanagari:wght@300;400;500;600;700&family=Playfair+Display:ital,wght@0,700;1,500&family=Lora:ital,wght@0,400;0,600;1,400&display=swap" rel="stylesheet">
+<style>
+:root {
+  --bg: #0f0800;
+  --surface: #1e1005;
+  --surface2: #2a1a0a;
+  --surface3: #321f0c;
+  --border: #4a3018;
+  --gold: #e8b84b;
+  --gold-dim: #a07828;
+  --amber: #f59c2a;
+  --rust: #c45c30;
+  --cream: #f5e8c8;
+  --cream-dim: #c8b088;
+  --green: #4a8c3f;
+  --text: #f0ddb8;
+  --text-dim: #9a7d58;
+  --text-faint: #5a4030;
+  --safe-top: env(safe-area-inset-top, 0px);
+  --safe-bot: env(safe-area-inset-bottom, 0px);
+}
+
+* { margin:0; padding:0; box-sizing:border-box; -webkit-tap-highlight-color: transparent; }
+
+html, body {
+  height: 100%;
+  overflow: hidden;
+  background: var(--bg);
+  color: var(--text);
+  font-family: 'Noto Sans Devanagari', sans-serif;
+  -webkit-font-smoothing: antialiased;
+}
+
+/* ── SPLASH ── */
+#splash {
+  position: fixed; inset: 0; z-index: 999;
+  background: var(--bg);
+  display: flex; flex-direction: column;
+  align-items: center; justify-content: center;
+  gap: 16px;
+  transition: opacity 0.5s ease;
+}
+#splash.hide { opacity: 0; pointer-events: none; }
+.splash-title {
+  font-family: 'Playfair Display', serif;
+  font-style: italic;
+  font-size: 3rem;
+  color: var(--gold);
+  text-shadow: 0 0 40px rgba(232,184,75,0.5);
+  animation: pulse 2s ease infinite;
+}
+.splash-sub { font-size: 0.8rem; color: var(--text-dim); letter-spacing: 4px; text-transform: uppercase; }
+
+@keyframes pulse { 0%,100%{opacity:1} 50%{opacity:0.7} }
+
+/* ── LAYOUT ── */
+#app {
+  display: flex; flex-direction: column;
+  height: 100%; height: 100dvh;
+  padding-top: var(--safe-top);
+  padding-bottom: var(--safe-bot);
+}
+
+/* ── HEADER ── */
+.header {
+  display: flex; align-items: center; justify-content: space-between;
+  padding: 12px 18px;
+  background: linear-gradient(180deg, rgba(30,16,5,0.98), rgba(30,16,5,0.9));
+  border-bottom: 1px solid var(--border);
+  flex-shrink: 0;
+  backdrop-filter: blur(10px);
+}
+.header-title {
+  font-family: 'Playfair Display', serif;
+  font-style: italic;
+  font-size: 1.4rem;
+  color: var(--gold);
+}
+.header-date {
+  font-size: 0.72rem;
+  color: var(--text-dim);
+  margin-top: 2px;
+}
+.header-btn {
+  background: var(--surface2);
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  color: var(--text-dim);
+  padding: 7px 10px;
+  font-size: 1rem;
+  cursor: pointer;
+  transition: all 0.2s;
+}
+.header-btn:active { background: var(--surface3); transform: scale(0.96); }
+
+/* ── NAV TABS ── */
+.nav {
+  display: flex;
+  background: var(--surface);
+  border-bottom: 1px solid var(--border);
+  flex-shrink: 0;
+}
+.nav-tab {
+  flex: 1; padding: 11px 4px;
+  text-align: center;
+  font-size: 0.72rem;
+  color: var(--text-faint);
+  cursor: pointer;
+  border-bottom: 2px solid transparent;
+  transition: all 0.2s;
+  display: flex; flex-direction: column; align-items: center; gap: 3px;
+}
+.nav-tab .icon { font-size: 1.2rem; }
+.nav-tab.active { color: var(--gold); border-bottom-color: var(--gold); }
+
+/* ── SCREENS ── */
+.screen { display: none; flex: 1; overflow-y: auto; overscroll-behavior: contain; }
+.screen.active { display: flex; flex-direction: column; }
+.screen-inner { padding: 18px 16px 30px; display: flex; flex-direction: column; gap: 20px; }
+
+/* ── CARDS ── */
+.card {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 14px;
+  overflow: hidden;
+}
+.card-header {
+  padding: 12px 16px;
+  border-bottom: 1px solid var(--border);
+  display: flex; align-items: center; gap: 8px;
+  font-size: 0.8rem;
+  color: var(--gold-dim);
+  font-weight: 600;
+  letter-spacing: 1px;
+  text-transform: uppercase;
+}
+.card-body { padding: 14px 16px; }
+
+/* ── DATE PICKER ── */
+.date-picker-row {
+  display: flex; align-items: center; justify-content: space-between; gap: 10px;
+}
+.date-nav-btn {
+  background: var(--surface2);
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  color: var(--text-dim);
+  width: 36px; height: 36px;
+  font-size: 1rem;
+  cursor: pointer;
+  display: flex; align-items: center; justify-content: center;
+}
+.date-nav-btn:active { background: var(--surface3); }
+.date-display-btn {
+  flex: 1;
+  background: var(--surface2);
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  color: var(--cream);
+  padding: 8px 14px;
+  text-align: center;
+  font-size: 0.88rem;
+  font-family: 'Noto Sans Devanagari', sans-serif;
+  cursor: pointer;
+  position: relative;
+}
+.date-display-btn input[type="date"] {
+  position: absolute; inset: 0; opacity: 0; cursor: pointer; width: 100%;
+}
+
+/* ── MOOD ── */
+.mood-grid {
+  display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px;
+}
+.mood-btn {
+  background: var(--surface2);
+  border: 1.5px solid var(--border);
+  border-radius: 10px;
+  padding: 10px 4px;
+  cursor: pointer;
+  text-align: center;
+  transition: all 0.2s;
+  display: flex; flex-direction: column; align-items: center; gap: 4px;
+}
+.mood-btn .mood-emoji { font-size: 1.4rem; line-height: 1; }
+.mood-btn .mood-label { font-size: 0.65rem; color: var(--text-dim); font-family: 'Noto Sans Devanagari',sans-serif; }
+.mood-btn.sel {
+  background: rgba(232,184,75,0.12);
+  border-color: var(--gold);
+  box-shadow: 0 0 0 1px var(--gold);
+}
+.mood-btn:active { transform: scale(0.94); }
+
+/* ── ACTIVITY ── */
+.add-row {
+  display: flex; gap: 8px; margin-bottom: 14px;
+}
+.inp-time {
+  width: 78px;
+  background: var(--surface2); border: 1px solid var(--border);
+  border-radius: 8px; color: var(--text);
+  padding: 10px 8px; font-size: 0.82rem;
+  font-family: 'Noto Sans Devanagari',sans-serif;
+  outline: none;
+}
+.inp-emoji {
+  width: 54px;
+  background: var(--surface2); border: 1px solid var(--border);
+  border-radius: 8px; color: var(--text);
+  padding: 10px 4px; font-size: 0.9rem;
+  text-align: center; cursor: pointer; outline: none;
+}
+.inp-text {
+  flex: 1;
+  background: var(--surface2); border: 1px solid var(--border);
+  border-radius: 8px; color: var(--text);
+  padding: 10px 12px; font-size: 0.88rem;
+  font-family: 'Noto Sans Devanagari',sans-serif;
+  outline: none;
+}
+.inp-text:focus, .inp-time:focus { border-color: var(--gold-dim); }
+.btn-circle {
+  width: 40px; height: 40px;
+  background: var(--green);
+  border: none; border-radius: 50%;
+  color: white; font-size: 1.3rem;
+  cursor: pointer; flex-shrink: 0;
+  display: flex; align-items: center; justify-content: center;
+  box-shadow: 0 4px 12px rgba(74,140,63,0.4);
+}
+.btn-circle:active { transform: scale(0.92); }
+
+.timeline { display: flex; flex-direction: column; gap: 0; }
+.tl-item {
+  display: flex; gap: 10px; align-items: flex-start;
+  padding: 10px 0;
+  border-bottom: 1px solid rgba(74,48,24,0.4);
+  animation: fadeSlide 0.25s ease;
+  position: relative;
+}
+.tl-item:last-child { border-bottom: none; }
+.tl-dot {
+  width: 8px; height: 8px; border-radius: 50%;
+  background: var(--rust); margin-top: 6px; flex-shrink: 0;
+}
+.tl-time { font-size: 0.72rem; color: var(--text-faint); min-width: 38px; margin-top: 3px; }
+.tl-emoji { font-size: 1rem; margin-top: 1px; }
+.tl-text { flex: 1; font-size: 0.88rem; color: var(--text); line-height: 1.4; }
+.tl-del { background: none; border: none; color: var(--text-faint); font-size: 0.9rem; cursor: pointer; padding: 0 4px; }
+
+@keyframes fadeSlide { from{opacity:0;transform:translateX(-8px)} to{opacity:1;transform:none} }
+
+/* ── TEXTAREA ── */
+.diary-ta {
+  width: 100%;
+  background: var(--surface2);
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  color: var(--text);
+  padding: 14px;
+  font-family: 'Noto Sans Devanagari',sans-serif;
+  font-size: 0.92rem;
+  line-height: 1.8;
+  min-height: 160px;
+  resize: none;
+  outline: none;
+}
+.diary-ta:focus { border-color: var(--gold-dim); }
+
+/* ── RATING ── */
+.stars-row { display: flex; gap: 8px; align-items: center; }
+.star-btn { background: none; border: none; font-size: 1.5rem; cursor: pointer; line-height: 1; }
+.star-btn:active { transform: scale(1.3); }
+.rating-label { font-size: 0.78rem; color: var(--text-dim); }
+
+/* ── SAVE BTN ── */
+.btn-save {
+  width: 100%;
+  padding: 15px;
+  background: linear-gradient(135deg, var(--rust), #a03820);
+  border: none; border-radius: 12px;
+  color: white; font-size: 1rem;
+  font-family: 'Noto Sans Devanagari',sans-serif;
+  font-weight: 600;
+  cursor: pointer;
+  box-shadow: 0 6px 20px rgba(196,92,48,0.4);
+  transition: all 0.2s;
+  display: flex; align-items: center; justify-content: center; gap: 8px;
+}
+.btn-save:active { transform: scale(0.97); }
+
+/* ── EMAIL CARD ── */
+.email-info {
+  font-size: 0.82rem; color: var(--text-dim); line-height: 1.6; margin-bottom: 14px;
+}
+.email-inp {
+  width: 100%;
+  background: var(--surface2); border: 1px solid var(--border);
+  border-radius: 8px; color: var(--text);
+  padding: 10px 12px; font-size: 0.88rem;
+  font-family: 'Noto Sans Devanagari',sans-serif;
+  outline: none; margin-bottom: 10px;
+}
+.email-inp:focus { border-color: var(--gold-dim); }
+.btn-row { display: flex; gap: 8px; flex-wrap: wrap; }
+.btn-sm {
+  flex: 1; min-width: 130px;
+  padding: 11px 12px;
+  border-radius: 10px; border: 1px solid var(--border);
+  font-family: 'Noto Sans Devanagari',sans-serif;
+  font-size: 0.82rem; cursor: pointer;
+  transition: all 0.2s; text-align: center;
+}
+.btn-sm:active { transform: scale(0.96); }
+.btn-primary { background: var(--gold); color: #1a0500; font-weight: 700; border-color: var(--gold); }
+.btn-secondary { background: var(--surface2); color: var(--text-dim); }
+.btn-danger { background: rgba(196,92,48,0.15); color: var(--rust); border-color: var(--rust); }
+
+.auto-email-toggle {
+  display: flex; align-items: center; justify-content: space-between;
+  padding: 12px 0; border-bottom: 1px solid var(--border); margin-bottom: 12px;
+}
+.toggle-label { font-size: 0.85rem; color: var(--text); }
+.toggle-sub { font-size: 0.72rem; color: var(--text-dim); margin-top: 2px; }
+.toggle {
+  width: 44px; height: 24px;
+  background: var(--surface3);
+  border-radius: 12px;
+  border: 1px solid var(--border);
+  cursor: pointer; position: relative;
+  transition: background 0.2s;
+  flex-shrink: 0;
+}
+.toggle.on { background: var(--green); border-color: var(--green); }
+.toggle::after {
+  content: ''; position: absolute;
+  width: 18px; height: 18px;
+  background: white; border-radius: 50%;
+  top: 2px; left: 2px;
+  transition: left 0.2s;
+  box-shadow: 0 1px 4px rgba(0,0,0,0.3);
+}
+.toggle.on::after { left: 22px; }
+
+/* ── MEMORIES ── */
+.search-inp {
+  width: 100%;
+  background: var(--surface); border: 1px solid var(--border);
+  border-radius: 10px; color: var(--text);
+  padding: 12px 14px; font-size: 0.9rem;
+  font-family: 'Noto Sans Devanagari',sans-serif;
+  outline: none;
+}
+.search-inp:focus { border-color: var(--gold-dim); }
+
+.mem-card {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  padding: 14px 16px;
+  cursor: pointer;
+  transition: all 0.2s;
+  position: relative;
+  margin-bottom: 10px;
+  animation: fadeSlide 0.2s ease;
+}
+.mem-card:active { background: var(--surface2); transform: scale(0.99); }
+.mem-top { display: flex; justify-content: space-between; align-items: flex-start; }
+.mem-date { font-size: 0.78rem; color: var(--gold-dim); font-family: 'Lora',serif; }
+.mem-mood { font-size: 1.1rem; }
+.mem-preview { font-size: 0.85rem; color: var(--text-dim); line-height: 1.5; margin-top: 6px;
+  display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
+.mem-footer { display: flex; align-items: center; justify-content: space-between; margin-top: 8px; }
+.mem-acts { display: flex; flex-wrap: wrap; gap: 4px; }
+.mem-pill { font-size: 0.68rem; padding: 2px 8px; border-radius: 20px;
+  background: var(--surface2); color: var(--text-faint); border: 1px solid var(--border); }
+.mem-stars { font-size: 0.72rem; color: var(--gold-dim); }
+
+/* ── STATS ── */
+.stats-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+.stat-box {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  padding: 16px;
+  text-align: center;
+}
+.stat-num { font-family: 'Playfair Display',serif; font-size: 2rem; color: var(--rust); }
+.stat-lbl { font-size: 0.72rem; color: var(--text-dim); margin-top: 4px; }
+
+.mini-cal { display: flex; flex-wrap: wrap; gap: 4px; padding: 14px 16px; }
+.cal-day {
+  width: 36px; height: 36px;
+  border-radius: 8px;
+  display: flex; align-items: center; justify-content: center;
+  font-size: 0.78rem;
+  background: var(--surface2);
+  color: var(--text-faint);
+  border: 1px solid transparent;
+  cursor: default;
+}
+.cal-day.has-entry {
+  background: rgba(196,92,48,0.2);
+  color: var(--rust);
+  border-color: var(--rust);
+  cursor: pointer;
+  font-weight: 600;
+}
+.cal-day.today { border-color: var(--gold); color: var(--gold); }
+
+/* ── MODAL ── */
+.modal-bg {
+  position: fixed; inset: 0; z-index: 50;
+  background: rgba(0,0,0,0.85);
+  display: flex; align-items: flex-end;
+  animation: fadeIn 0.2s ease;
+}
+.modal-bg.hidden { display: none; }
+.modal-sheet {
+  background: var(--surface);
+  border-radius: 20px 20px 0 0;
+  width: 100%;
+  max-height: 88vh;
+  overflow-y: auto;
+  padding: 20px 18px 40px;
+  animation: slideUp 0.3s cubic-bezier(.32,1.2,.64,1);
+}
+@keyframes slideUp { from{transform:translateY(100%)} to{transform:translateY(0)} }
+@keyframes fadeIn { from{opacity:0} to{opacity:1} }
+
+.modal-handle { width: 36px; height: 4px; background: var(--border); border-radius: 2px; margin: 0 auto 16px; }
+.modal-title { font-family:'Playfair Display',serif; font-size:1.2rem; color:var(--gold); margin-bottom:6px; }
+.modal-meta { font-size:0.78rem; color:var(--text-dim); margin-bottom:16px; padding-bottom:14px; border-bottom:1px solid var(--border); }
+.modal-text { font-size:0.9rem; color:var(--text); line-height:1.8; white-space:pre-wrap; }
+.modal-close-btn {
+  width: 100%; margin-top: 20px;
+  padding: 13px; background: var(--surface2);
+  border: 1px solid var(--border); border-radius: 10px;
+  color: var(--text-dim); font-family:'Noto Sans Devanagari',sans-serif;
+  font-size: 0.9rem; cursor: pointer;
+}
+
+/* ── TOAST ── */
+.toast {
+  position: fixed; bottom: calc(70px + var(--safe-bot) + 10px); left: 50%;
+  transform: translateX(-50%) translateY(20px);
+  background: var(--surface3);
+  border: 1px solid var(--border);
+  color: var(--text); padding: 12px 20px;
+  border-radius: 30px; font-size: 0.85rem;
+  font-family:'Noto Sans Devanagari',sans-serif;
+  box-shadow: 0 8px 30px rgba(0,0,0,0.5);
+  opacity: 0; transition: all 0.3s; z-index: 200;
+  pointer-events: none; white-space: nowrap;
+}
+.toast.show { opacity: 1; transform: translateX(-50%) translateY(0); }
+
+/* ── INSTALL BANNER ── */
+.install-banner {
+  background: linear-gradient(135deg, rgba(232,184,75,0.15), rgba(196,92,48,0.1));
+  border: 1px solid var(--gold-dim);
+  border-radius: 12px;
+  padding: 14px 16px;
+  display: flex; align-items: center; gap: 12px;
+}
+.install-banner.hidden { display: none; }
+.install-text { flex: 1; }
+.install-text strong { font-size: 0.88rem; color: var(--gold); display: block; }
+.install-text span { font-size: 0.75rem; color: var(--text-dim); }
+.btn-install { padding: 8px 16px; background: var(--gold); color: #1a0500;
+  border: none; border-radius: 8px; font-weight: 700; font-size: 0.82rem; cursor: pointer; white-space: nowrap; }
+.btn-dismiss { background: none; border: none; color: var(--text-faint); font-size: 1rem; cursor: pointer; padding: 4px; }
+
+/* empty */
+.empty { text-align:center; padding:40px 20px; color:var(--text-faint); font-size:0.85rem; }
+.empty .eicon { font-size:2.5rem; margin-bottom:10px; }
+</style>
+</head>
+<body>
+
+<!-- SPLASH -->
+<div id="splash">
+  <div class="splash-title">मेरी डायरी</div>
+  <div class="splash-sub">My Personal Journal</div>
+</div>
+
+<div id="app">
+  <!-- HEADER -->
+  <div class="header">
+    <div>
+      <div class="header-title">मेरी डायरी ✍️</div>
+      <div class="header-date" id="headerDate"></div>
+    </div>
+    <button class="header-btn" onclick="showEmailQuickSend()" title="Email backup">📧</button>
+  </div>
+
+  <!-- NAV -->
+  <div class="nav">
+    <div class="nav-tab active" onclick="goTab('write')"><div class="icon">✍️</div>लिखो</div>
+    <div class="nav-tab" onclick="goTab('memories')"><div class="icon">📚</div>यादें</div>
+    <div class="nav-tab" onclick="goTab('stats')"><div class="icon">📊</div>आँकड़े</div>
+    <div class="nav-tab" onclick="goTab('settings')"><div class="icon">⚙️</div>सेटिंग</div>
+  </div>
+
+  <!-- ══ WRITE SCREEN ══ -->
+  <div class="screen active" id="scr-write">
+    <div class="screen-inner">
+
+      <!-- Install banner -->
+      <div class="install-banner hidden" id="installBanner">
+        <div class="install-text">
+          <strong>📱 App Install करो!</strong>
+          <span>Home screen पर add करो — असली app जैसी feel</span>
+        </div>
+        <button class="btn-install" id="installBtn" onclick="doInstall()">Install</button>
+        <button class="btn-dismiss" onclick="dismissInstall()">✕</button>
+      </div>
+
+      <!-- Date -->
+      <div class="card">
+        <div class="card-header">📅 तारीख चुनो</div>
+        <div class="card-body">
+          <div class="date-picker-row">
+            <button class="date-nav-btn" onclick="changeDate(-1)">‹</button>
+            <div class="date-display-btn" id="dateBtnLabel">
+              आज
+              <input type="date" id="dateInp" onchange="onDateChange()">
+            </div>
+            <button class="date-nav-btn" onclick="changeDate(1)">›</button>
+          </div>
+        </div>
+      </div>
+
+      <!-- Mood -->
+      <div class="card">
+        <div class="card-header">💭 आज का मूड</div>
+        <div class="card-body">
+          <div class="mood-grid">
+            <button class="mood-btn" onclick="pickMood(this,'😄','खुश')"><div class="mood-emoji">😄</div><div class="mood-label">खुश</div></button>
+            <button class="mood-btn" onclick="pickMood(this,'😌','शांत')"><div class="mood-emoji">😌</div><div class="mood-label">शांत</div></button>
+            <button class="mood-btn" onclick="pickMood(this,'🤩','उत्साही')"><div class="mood-emoji">🤩</div><div class="mood-label">उत्साही</div></button>
+            <button class="mood-btn" onclick="pickMood(this,'😤','थका')"><div class="mood-emoji">😤</div><div class="mood-label">थका</div></button>
+            <button class="mood-btn" onclick="pickMood(this,'😢','दुखी')"><div class="mood-emoji">😢</div><div class="mood-label">दुखी</div></button>
+            <button class="mood-btn" onclick="pickMood(this,'😡','गुस्सा')"><div class="mood-emoji">😡</div><div class="mood-label">गुस्सा</div></button>
+            <button class="mood-btn" onclick="pickMood(this,'😰','तनाव')"><div class="mood-emoji">😰</div><div class="mood-label">तनाव</div></button>
+            <button class="mood-btn" onclick="pickMood(this,'🙏','कृतज्ञ')"><div class="mood-emoji">🙏</div><div class="mood-label">कृतज्ञ</div></button>
+          </div>
+        </div>
+      </div>
+
+      <!-- Activities -->
+      <div class="card">
+        <div class="card-header">🕐 गतिविधियाँ (उठने से सोने तक)</div>
+        <div class="card-body">
+          <div class="add-row">
+            <input type="time" class="inp-time" id="aTime">
+            <select class="inp-emoji" id="aEmoji">
+              <option>🌅</option><option>☕</option><option>🍳</option><option>🏋️</option>
+              <option>📚</option><option>💼</option><option>🚗</option><option>🍽️</option>
+              <option>🤝</option><option>💻</option><option>📞</option><option>🏃</option>
+              <option>🧘</option><option>🛒</option><option>👨‍👩‍👧</option><option>🎮</option>
+              <option>📺</option><option>🌙</option><option>😴</option><option>🙏</option>
+              <option>✍️</option><option>🎵</option><option>🍕</option><option>☀️</option>
+            </select>
+            <input type="text" class="inp-text" id="aText" placeholder="क्या किया?">
+            <button class="btn-circle" onclick="addAct()">+</button>
+          </div>
+          <div class="timeline" id="timeline">
+            <div class="empty"><div class="eicon">🌅</div>उठने से सोने तक हर काम जोड़ो</div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Diary text -->
+      <div class="card">
+        <div class="card-header">📝 आज की डायरी</div>
+        <div class="card-body">
+          <textarea class="diary-ta" id="diaryTa" rows="7"
+            placeholder="आज क्या हुआ? मन में क्या चल रहा है?
+क्या अच्छा लगा, क्या बुरा?
+किससे मिले, क्या सीखा?
+
+20 साल बाद यही पढ़ोगे... ✨"></textarea>
+        </div>
+      </div>
+
+      <!-- Rating -->
+      <div class="card">
+        <div class="card-header">⭐ दिन की रेटिंग</div>
+        <div class="card-body">
+          <div class="stars-row">
+            <button class="star-btn" onclick="setRating(1)">☆</button>
+            <button class="star-btn" onclick="setRating(2)">☆</button>
+            <button class="star-btn" onclick="setRating(3)">☆</button>
+            <button class="star-btn" onclick="setRating(4)">☆</button>
+            <button class="star-btn" onclick="setRating(5)">☆</button>
+            <span class="rating-label" id="ratingLabel">— रेट करो</span>
+          </div>
+        </div>
+      </div>
+
+      <!-- Save -->
+      <button class="btn-save" onclick="saveEntry()">💾 डायरी सेव करो</button>
+
+    </div>
+  </div>
+
+  <!-- ══ MEMORIES SCREEN ══ -->
+  <div class="screen" id="scr-memories">
+    <div class="screen-inner">
+      <input type="text" class="search-inp" id="searchInp" placeholder="🔍 खोजो... तारीख, शब्द, मूड..." oninput="renderMems()">
+      <div id="memList"></div>
+    </div>
+  </div>
+
+  <!-- ══ STATS SCREEN ══ -->
+  <div class="screen" id="scr-stats">
+    <div class="screen-inner">
+      <div class="stats-grid" id="statsGrid"></div>
+      <div class="card">
+        <div class="card-header">📅 इस महीने</div>
+        <div class="mini-cal" id="miniCal"></div>
+      </div>
+      <div class="card">
+        <div class="card-header">📥 Export / Backup</div>
+        <div class="card-body">
+          <div class="btn-row">
+            <button class="btn-sm btn-secondary" onclick="exportJSON()">📦 JSON Export</button>
+            <button class="btn-sm btn-secondary" onclick="exportTXT()">📄 Text Export</button>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ══ SETTINGS SCREEN ══ -->
+  <div class="screen" id="scr-settings">
+    <div class="screen-inner">
+
+      <div class="card">
+        <div class="card-header">📧 Email Backup</div>
+        <div class="card-body">
+          <div class="email-info">
+            अपना Gmail address दालो। हर बार diary save होने पर वहाँ email जाएगा — 20 साल बाद भी Gmail में सब मिलेगा!
+          </div>
+
+          <div class="auto-email-toggle">
+            <div>
+              <div class="toggle-label">🔄 Auto Email on Save</div>
+              <div class="toggle-sub">Diary save करते ही email जाए</div>
+            </div>
+            <div class="toggle" id="autoToggle" onclick="toggleAuto()"></div>
+          </div>
+
+          <input type="email" class="email-inp" id="emailInp" placeholder="tumhara@gmail.com">
+          <div class="email-info" style="margin-bottom:10px">
+            <strong style="color:var(--gold)">📌 Gmail Tip:</strong> Gmail में <em>filters</em> बनाओ "मेरी डायरी" subject से — automatic folder में जाएगा!
+          </div>
+          <div class="btn-row">
+            <button class="btn-sm btn-primary" onclick="saveEmailSetting()">✅ Save Email</button>
+            <button class="btn-sm btn-secondary" onclick="testEmail()">🧪 Test भेजो</button>
+          </div>
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="card-header">📱 App Install करो (Android)</div>
+        <div class="card-body">
+          <div class="email-info">
+            <strong style="color:var(--gold)">Steps:</strong><br>
+            1. Chrome browser में यह file खोलो<br>
+            2. ऊपर ⋮ (3 dots) menu दबाओ<br>
+            3. <em>"Add to Home screen"</em> चुनो<br>
+            4. Install → Done! 🎉<br><br>
+            अब phone में असली app जैसी दिखेगी!
+          </div>
+          <button class="btn-sm btn-primary" id="installBtnSettings" onclick="doInstall()" style="display:none">📲 Install करो</button>
+          <div id="installStatus" class="email-info" style="color:var(--green)"></div>
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="card-header">🔔 Reminder</div>
+        <div class="card-body">
+          <div class="email-info">Daily reminder time set करो:</div>
+          <div style="display:flex;gap:10px;align-items:center;">
+            <input type="time" class="inp-time" id="reminderTime" value="22:00" style="flex:1">
+            <button class="btn-sm btn-primary" onclick="setReminder()" style="flex:1">⏰ Set करो</button>
+          </div>
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="card-header">⚠️ Data</div>
+        <div class="card-body">
+          <div class="btn-row">
+            <button class="btn-sm btn-danger" onclick="clearAll()">🗑️ सब Delete करो</button>
+          </div>
+        </div>
+      </div>
+
+    </div>
+  </div>
+</div>
+
+<!-- MODAL -->
+<div class="modal-bg hidden" id="modalBg" onclick="closeModalBg(event)">
+  <div class="modal-sheet">
+    <div class="modal-handle"></div>
+    <div class="modal-title" id="mTitle"></div>
+    <div class="modal-meta" id="mMeta"></div>
+    <div class="modal-text" id="mText"></div>
+    <div id="mTL"></div>
+    <button class="modal-close-btn" onclick="closeModal()">बंद करो</button>
+  </div>
+</div>
+
+<div class="toast" id="toast"></div>
+
+<script>
+// ════════ STATE ════════
+const KEY = 'diary_v2';
+let acts = [], mood = '', rating = 0;
+let deferredPrompt = null;
+
+// ════════ INIT ════════
+window.addEventListener('DOMContentLoaded', () => {
+  setTimeout(() => document.getElementById('splash').classList.add('hide'), 1200);
+  const today = todayStr();
+  document.getElementById('dateInp').value = today;
+  updateDateLabel();
+  loadEntry(today);
+  updateHeaderDate();
+  loadEmailSettings();
+
+  // Stats/mems on their tabs
+  document.getElementById('scr-stats').addEventListener('focus', renderStats, { once: false });
+});
+
+// PWA install prompt
+window.addEventListener('beforeinstallprompt', e => {
+  e.preventDefault();
+  deferredPrompt = e;
+  document.getElementById('installBanner').classList.remove('hidden');
+  const sb = document.getElementById('installBtnSettings');
+  if (sb) sb.style.display = 'block';
+});
+
+window.addEventListener('appinstalled', () => {
+  document.getElementById('installBanner').classList.add('hidden');
+  document.getElementById('installStatus').textContent = '✅ App install हो गई!';
+  showToast('🎉 App install हो गई!');
+});
+
+// ════════ DATE ════════
+function todayStr() { return new Date().toISOString().split('T')[0]; }
+
+function updateHeaderDate() {
+  const d = new Date();
+  document.getElementById('headerDate').textContent = d.toLocaleDateString('hi-IN', {weekday:'long', day:'numeric', month:'long'});
+}
+
+function updateDateLabel() {
+  const v = document.getElementById('dateInp').value;
+  if (!v) return;
+  const d = new Date(v + 'T00:00:00');
+  const isToday = v === todayStr();
+  document.getElementById('dateBtnLabel').innerHTML =
+    (isToday ? '🟢 आज — ' : '') +
+    d.toLocaleDateString('hi-IN', {weekday:'short', day:'numeric', month:'short', year:'numeric'}) +
+    `<input type="date" id="dateInp" value="${v}" onchange="onDateChange()">`;
+}
+
+function onDateChange() {
+  updateDateLabel();
+  loadEntry(document.getElementById('dateInp').value);
+}
+
+function changeDate(n) {
+  const inp = document.getElementById('dateInp');
+  const d = new Date(inp.value + 'T00:00:00');
+  d.setDate(d.getDate() + n);
+  inp.value = d.toISOString().split('T')[0];
+  updateDateLabel();
+  loadEntry(inp.value);
+}
+
+// ════════ MOOD ════════
+function pickMood(btn, emoji, label) {
+  document.querySelectorAll('.mood-btn').forEach(b => b.classList.remove('sel'));
+  btn.classList.add('sel');
+  mood = emoji + ' ' + label;
+}
+
+// ════════ RATING ════════
+function setRating(n) {
+  rating = n;
+  const labels = ['','😞 खराब','😐 ठीक था','😊 अच्छा','😄 बहुत अच्छा','🤩 शानदार'];
+  document.querySelectorAll('.star-btn').forEach((s,i) => s.textContent = i < n ? '⭐' : '☆');
+  document.getElementById('ratingLabel').textContent = labels[n] || '';
+}
+
+// ════════ ACTIVITIES ════════
+function addAct() {
+  const t = document.getElementById('aTime').value;
+  const e = document.getElementById('aEmoji').value;
+  const tx = document.getElementById('aText').value.trim();
+  if (!tx) { showToast('क्या किया? वो लिखो!'); return; }
+  acts.push({ id: Date.now(), time: t, emoji: e, text: tx });
+  acts.sort((a,b) => (a.time||'99:99').localeCompare(b.time||'99:99'));
+  document.getElementById('aText').value = '';
+  renderTimeline();
+  showToast('✅ जोड़ दिया!');
+}
+
+function delAct(id) {
+  acts = acts.filter(a => a.id !== id);
+  renderTimeline();
+}
+
+function renderTimeline() {
+  const tl = document.getElementById('timeline');
+  if (!acts.length) {
+    tl.innerHTML = '<div class="empty"><div class="eicon">🌅</div>उठने से सोने तक हर काम जोड़ो</div>';
+    return;
+  }
+  tl.innerHTML = acts.map(a => `
+    <div class="tl-item">
+      <div class="tl-dot"></div>
+      <div class="tl-time">${a.time||'--:--'}</div>
+      <div class="tl-emoji">${a.emoji}</div>
+      <div class="tl-text">${esc(a.text)}</div>
+      <button class="tl-del" onclick="delAct(${a.id})">✕</button>
+    </div>`).join('');
+}
+
+// ════════ SAVE ════════
+function saveEntry() {
+  const date = document.getElementById('dateInp').value;
+  const text = document.getElementById('diaryTa').value.trim();
+  if (!date) { showToast('पहले तारीख चुनो!'); return; }
+
+  const all = getAll();
+  all[date] = { date, mood, rating, text, activities: [...acts], savedAt: new Date().toISOString() };
+  localStorage.setItem(KEY, JSON.stringify(all));
+
+  showToast('💾 डायरी सेव हो गई!');
+
+  // Auto email
+  const cfg = getEmailCfg();
+  if (cfg.autoEmail && cfg.email) {
+    sendEmail(date, all[date], cfg.email, false);
+  }
+}
+
+// ════════ LOAD ════════
+function loadEntry(date) {
+  const e = getAll()[date];
+  acts = []; mood = ''; rating = 0;
+  document.getElementById('diaryTa').value = '';
+  document.querySelectorAll('.mood-btn').forEach(b => b.classList.remove('sel'));
+  setRating(0);
+
+  if (e) {
+    document.getElementById('diaryTa').value = e.text || '';
+    acts = e.activities ? [...e.activities] : [];
+    if (e.mood) {
+      mood = e.mood;
+      document.querySelectorAll('.mood-btn').forEach(b => {
+        if ((b.querySelector('.mood-emoji')?.textContent + ' ' + b.querySelector('.mood-label')?.textContent) === e.mood)
+          b.classList.add('sel');
+      });
+    }
+    if (e.rating) setRating(e.rating);
+  }
+  renderTimeline();
+}
+
+// ════════ EMAIL ════════
+function getEmailCfg() {
+  try { return JSON.parse(localStorage.getItem('diary_email') || '{}'); } catch { return {}; }
+}
+function saveEmailCfg(cfg) { localStorage.setItem('diary_email', JSON.stringify(cfg)); }
+
+function loadEmailSettings() {
+  const cfg = getEmailCfg();
+  if (cfg.email) document.getElementById('emailInp').value = cfg.email;
+  if (cfg.autoEmail) document.getElementById('autoToggle').classList.add('on');
+}
+
+function saveEmailSetting() {
+  const email = document.getElementById('emailInp').value.trim();
+  if (!email || !email.includes('@')) { showToast('सही email address दालो!'); return; }
+  const cfg = getEmailCfg();
+  cfg.email = email;
+  saveEmailCfg(cfg);
+  showToast('✅ Email save हो गई!');
+}
+
+function toggleAuto() {
+  const t = document.getElementById('autoToggle');
+  t.classList.toggle('on');
+  const cfg = getEmailCfg();
+  cfg.autoEmail = t.classList.contains('on');
+  saveEmailCfg(cfg);
+  showToast(cfg.autoEmail ? '🔄 Auto email ON!' : 'Auto email OFF');
+}
+
+function testEmail() {
+  const email = document.getElementById('emailInp').value.trim();
+  if (!email || !email.includes('@')) { showToast('पहले email save करो!'); return; }
+  const date = document.getElementById('dateInp').value;
+  const all = getAll();
+  const entry = all[date] || { date, mood, rating, text: document.getElementById('diaryTa').value, activities: acts };
+  sendEmail(date, entry, email, true);
+}
+
+function sendEmail(date, entry, email, isTest) {
+  const d = new Date(date + 'T00:00:00');
+  const dateStr = d.toLocaleDateString('hi-IN', {weekday:'long', year:'numeric', month:'long', day:'numeric'});
+  const subject = encodeURIComponent(`मेरी डायरी — ${dateStr}${isTest ? ' [TEST]' : ''}`);
+  
+  const acts_text = (entry.activities||[]).map(a => `${a.time||'--:--'} ${a.emoji} ${a.text}`).join('\n');
+  const stars = entry.rating ? '⭐'.repeat(entry.rating) : 'नहीं';
+  
+  const body = encodeURIComponent(
+`📅 तारीख: ${dateStr}
+😊 मूड: ${entry.mood || 'नहीं चुना'}
+⭐ रेटिंग: ${stars}
+
+📋 आज की गतिविधियाँ:
+${acts_text || '(कोई गतिविधि नहीं)'}
+
+📝 डायरी:
+${entry.text || '(खाली)'}
+
+—————————————————
+मेरी डायरी App से भेजा गया
+Saved: ${entry.savedAt || new Date().toISOString()}
+`);
+
+  const mailto = `mailto:${email}?subject=${subject}&body=${body}`;
+  
+  // Open mailto — works on Android Gmail
+  const a = document.createElement('a');
+  a.href = mailto;
+  a.click();
+  showToast('📧 Email app खुल रही है...');
+}
+
+function showEmailQuickSend() {
+  const cfg = getEmailCfg();
+  if (!cfg.email) { 
+    showToast('पहले Settings में email set करो!'); 
+    goTab('settings');
+    return; 
+  }
+  const date = document.getElementById('dateInp').value;
+  const all = getAll();
+  const entry = all[date];
+  if (!entry) {
+    showToast('पहले डायरी save करो!');
+    return;
+  }
+  sendEmail(date, entry, cfg.email, false);
+}
+
+// ════════ MEMORIES ════════
+function renderMems() {
+  const q = (document.getElementById('searchInp')?.value||'').toLowerCase();
+  const all = getAll();
+  const entries = Object.values(all).sort((a,b) => b.date.localeCompare(a.date));
+  const filtered = entries.filter(e => {
+    if (!q) return true;
+    return e.date.includes(q) || (e.text||'').toLowerCase().includes(q) ||
+      (e.mood||'').toLowerCase().includes(q) ||
+      (e.activities||[]).some(a => a.text.toLowerCase().includes(q));
+  });
+
+  const el = document.getElementById('memList');
+  if (!filtered.length) {
+    el.innerHTML = `<div class="empty"><div class="eicon">📖</div>${q?'कोई मिलान नहीं':'अभी कोई डायरी नहीं — आज से शुरू करो!'}</div>`;
+    return;
+  }
+  el.innerHTML = filtered.map(e => {
+    const d = new Date(e.date+'T00:00:00');
+    const ds = d.toLocaleDateString('hi-IN',{weekday:'short',year:'numeric',month:'short',day:'numeric'});
+    const prev = (e.text||'').slice(0,90) || '(कोई डायरी नहीं)';
+    const acts = (e.activities||[]).slice(0,3).map(a=>`<span class="mem-pill">${a.emoji} ${a.text.slice(0,12)}</span>`).join('');
+    const stars = e.rating ? '⭐'.repeat(e.rating) : '';
+    return `<div class="mem-card" onclick="openMem('${e.date}')">
+      <div class="mem-top">
+        <div class="mem-date">${ds}</div>
+        <div class="mem-mood">${(e.mood||'').split(' ')[0]}</div>
+      </div>
+      <div class="mem-preview">${esc(prev)}</div>
+      <div class="mem-footer">
+        <div class="mem-acts">${acts}</div>
+        <div class="mem-stars">${stars}</div>
+      </div>
+    </div>`;
+  }).join('');
+}
+
+function openMem(date) {
+  const e = getAll()[date];
+  if (!e) return;
+  const d = new Date(date+'T00:00:00');
+  const ds = d.toLocaleDateString('hi-IN',{weekday:'long',year:'numeric',month:'long',day:'numeric'});
+  document.getElementById('mTitle').textContent = ds;
+  document.getElementById('mMeta').innerHTML =
+    `${e.mood||'मूड नहीं'} &nbsp;|&nbsp; ${e.rating?'⭐'.repeat(e.rating):'रेटिंग नहीं'} &nbsp;|&nbsp; ${(e.activities||[]).length} गतिविधियाँ`;
+  document.getElementById('mText').textContent = e.text || '(डायरी खाली है)';
+  const tl = (e.activities||[]).map(a =>
+    `<div style="display:flex;gap:8px;padding:6px 0;border-bottom:1px solid var(--border);font-size:0.82rem;color:var(--text-dim)">
+      <span style="min-width:38px;color:var(--text-faint)">${a.time||''}</span>
+      <span>${a.emoji}</span>
+      <span style="color:var(--text)">${esc(a.text)}</span>
+    </div>`).join('');
+  document.getElementById('mTL').innerHTML = tl ? `<div style="margin-top:14px;border-top:1px solid var(--border);padding-top:10px"><div style="font-size:0.75rem;color:var(--gold-dim);margin-bottom:6px">📋 गतिविधियाँ</div>${tl}</div>` : '';
+  document.getElementById('modalBg').classList.remove('hidden');
+}
+
+// ════════ STATS ════════
+function renderStats() {
+  const all = getAll();
+  const entries = Object.values(all);
+  const total = entries.length;
+  const totalActs = entries.reduce((s,e)=>s+(e.activities||[]).length,0);
+  const rated = entries.filter(e=>e.rating);
+  const avg = rated.length ? (rated.reduce((s,e)=>s+e.rating,0)/rated.length).toFixed(1) : '—';
+  const moods = {};
+  entries.forEach(e => { if(e.mood) moods[e.mood]=(moods[e.mood]||0)+1; });
+  const topMood = Object.entries(moods).sort((a,b)=>b[1]-a[1])[0];
+  const streak = calcStreak();
+
+  document.getElementById('statsGrid').innerHTML = `
+    <div class="stat-box"><div class="stat-num">${total}</div><div class="stat-lbl">📅 दिन लिखे</div></div>
+    <div class="stat-box"><div class="stat-num">${totalActs}</div><div class="stat-lbl">✅ गतिविधियाँ</div></div>
+    <div class="stat-box"><div class="stat-num">${avg}</div><div class="stat-lbl">⭐ औसत रेटिंग</div></div>
+    <div class="stat-box"><div class="stat-num" style="font-size:1.5rem">${topMood?topMood[0].split(' ')[0]:'—'}</div><div class="stat-lbl">😊 सबसे ज्यादा मूड</div></div>
+    <div class="stat-box" style="grid-column:1/-1"><div class="stat-num" style="color:var(--gold)">${streak}</div><div class="stat-lbl">🔥 लगातार दिन (streak)</div></div>
+  `;
+
+  // Mini calendar
+  const now = new Date(), y = now.getFullYear(), m = now.getMonth();
+  const days = new Date(y,m+1,0).getDate();
+  const today = todayStr();
+  const cal = document.getElementById('miniCal');
+  cal.innerHTML = Array.from({length:days},(_,i)=>{
+    const dd = String(i+1).padStart(2,'0');
+    const date = `${y}-${String(m+1).padStart(2,'0')}-${dd}`;
+    const has = !!all[date];
+    const isToday = date===today;
+    return `<div class="cal-day${has?' has-entry':''}${isToday?' today':''}" 
+      onclick="${has?`openMem('${date}')`:''}">${i+1}</div>`;
+  }).join('');
+}
+
+function calcStreak() {
+  const all = getAll();
+  let streak = 0, d = new Date();
+  while(true) {
+    const key = d.toISOString().split('T')[0];
+    if (!all[key]) break;
+    streak++;
+    d.setDate(d.getDate()-1);
+  }
+  return streak;
+}
+
+// ════════ INSTALL ════════
+async function doInstall() {
+  if (deferredPrompt) {
+    deferredPrompt.prompt();
+    const result = await deferredPrompt.userChoice;
+    deferredPrompt = null;
+    if (result.outcome === 'accepted') showToast('🎉 App install हो रही है!');
+  } else {
+    showToast('⋮ menu → "Add to Home screen" दबाओ');
+  }
+}
+function dismissInstall() {
+  document.getElementById('installBanner').classList.add('hidden');
+}
+
+// ════════ REMINDER ════════
+function setReminder() {
+  if ('Notification' in window) {
+    Notification.requestPermission().then(p => {
+      if (p === 'granted') {
+        const t = document.getElementById('reminderTime').value;
+        localStorage.setItem('diary_reminder', t);
+        showToast(`⏰ ${t} बजे reminder set!`);
+      } else {
+        showToast('Notification permission चाहिए');
+      }
+    });
+  } else {
+    showToast('यह browser notifications support नहीं करता');
+  }
+}
+
+// ════════ EXPORT ════════
+function exportJSON() {
+  const blob = new Blob([JSON.stringify(getAll(),null,2)],{type:'application/json'});
+  dl(blob, `diary_${todayStr()}.json`);
+  showToast('📦 JSON download हो रहा है!');
+}
+
+function exportTXT() {
+  const all = getAll();
+  const txt = Object.values(all).sort((a,b)=>a.date.localeCompare(b.date)).map(e => {
+    const acts = (e.activities||[]).map(a=>`  ${a.time||'--:--'} ${a.emoji} ${a.text}`).join('\n');
+    return `════════════════════════\n📅 ${e.date}\n😊 ${e.mood||'नहीं'} | ⭐ ${e.rating||'नहीं'}\n${acts?'\n📋 गतिविधियाँ:\n'+acts+'\n':''}\n📝 ${e.text||'(खाली)'}\n`;
+  }).join('\n');
+  const blob = new Blob([txt],{type:'text/plain;charset=utf-8'});
+  dl(blob, `diary_${todayStr()}.txt`);
+  showToast('📄 Text download हो रहा है!');
+}
+
+function dl(blob, name) {
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(blob);
+  a.download = name;
+  a.click();
+}
+
+function clearAll() {
+  if (confirm('⚠️ सारी diary delete हो जाएगी! पक्का है?')) {
+    if (confirm('सच में? यह वापस नहीं आएगा!')) {
+      localStorage.removeItem(KEY);
+      showToast('🗑️ सब delete हो गया');
+    }
+  }
+}
+
+// ════════ TABS ════════
+function goTab(name) {
+  document.querySelectorAll('.nav-tab').forEach(t => t.classList.remove('active'));
+  document.querySelectorAll('.screen').forEach(s => s.classList.remove('active'));
+  const tabs = ['write','memories','stats','settings'];
+  document.querySelectorAll('.nav-tab')[tabs.indexOf(name)].classList.add('active');
+  document.getElementById('scr-'+name).classList.add('active');
+  if (name==='memories') renderMems();
+  if (name==='stats') renderStats();
+}
+
+// ════════ MODAL ════════
+function closeModal() { document.getElementById('modalBg').classList.add('hidden'); }
+function closeModalBg(e) { if (e.target===document.getElementById('modalBg')) closeModal(); }
+
+// ════════ UTILS ════════
+function getAll() { try { return JSON.parse(localStorage.getItem(KEY)||'{}'); } catch { return {}; } }
+function esc(s) { return String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;'); }
+function showToast(msg) {
+  const t = document.getElementById('toast');
+  t.textContent = msg;
+  t.classList.add('show');
+  setTimeout(()=>t.classList.remove('show'), 2500);
+}
+
+// Service Worker registration
+if ('serviceWorker' in navigator) {
+  navigator.serviceWorker.register('sw.js').catch(()=>{});
+}
+</script>
+</body>
+</html>

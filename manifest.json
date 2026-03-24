@@ -1,0 +1,29 @@
+{
+  "name": "मेरी डायरी — My Daily Journal",
+  "short_name": "मेरी डायरी",
+  "description": "Apni daily diary likho — uthne se sone tak",
+  "start_url": "./index.html",
+  "display": "standalone",
+  "background_color": "#0f0800",
+  "theme_color": "#1a0500",
+  "orientation": "portrait",
+  "lang": "hi",
+  "icons": [
+    {
+      "src": "data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 512 512'><rect width='512' height='512' rx='80' fill='%231e1005'/><text x='256' y='320' font-size='280' text-anchor='middle' fill='%23e8b84b'>✍️</text></svg>",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "any maskable"
+    }
+  ],
+  "categories": ["lifestyle", "productivity"],
+  "shortcuts": [
+    {
+      "name": "आज लिखो",
+      "short_name": "लिखो",
+      "description": "Aaj ki diary likho",
+      "url": "./index.html",
+      "icons": [{ "src": "data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 96 96'><text y='.9em' font-size='90'>✍️</text></svg>", "sizes": "96x96" }]
+    }
+  ]
+}
